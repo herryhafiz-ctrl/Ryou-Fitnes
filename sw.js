@@ -1,4 +1,6 @@
-const CACHE = 'ryou-fitness-v2';
+// RYOU-FITNESS-04: monotonic cache generation; never reinstall the legacy worker.
+const CACHE = 'ryou-fitness-v3';
+const RETIRED = ['ryou-fitness-v1', 'ryou-fitness-v2'];
 const FILES = ['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const HOME = new URL('./index.html', self.registration.scope).href;
 self.addEventListener('install', e => e.waitUntil((async () => {
@@ -8,7 +10,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const key of await caches.keys()) {
-    if (key.startsWith('ryou-fitness-') && key !== CACHE) await caches.delete(key);
+    if (RETIRED.includes(key)) await caches.delete(key);
   }
   await self.clients.claim();
 })()));
@@ -22,7 +24,7 @@ self.addEventListener('fetch', e => {
     const key = isHome ? HOME : r;
     try {
       const response = await fetch(r, {cache:'no-cache'});
-      if (response.ok && response.status === 200 && !response.redirected && (!isHome || (response.headers.get('content-type') || '').includes('text/html'))) {
+      if (response.ok && response.status === 200 && !response.redirected && (!isHome || (response.headers.get('content-type') || '').toLowerCase().includes('text/html'))) {
         try { await c.put(key, response.clone()); } catch (_) { /* keep online response */ }
       }
       if (response.status < 500) return response;
